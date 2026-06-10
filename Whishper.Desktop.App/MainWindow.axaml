@@ -1,0 +1,119 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:Whishper.Desktop.App"
+        x:Class="Whishper.Desktop.App.MainWindow"
+        x:DataType="app:MainWindowViewModel"
+        Title="Whishper Desktop"
+        Width="900"
+        Height="700"
+        MinWidth="720"
+        MinHeight="560">
+  <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="18">
+    <StackPanel Grid.Row="0" Spacing="12">
+      <TextBlock Text="Whishper Desktop"
+                 FontSize="28"
+                 FontWeight="SemiBold" />
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBox Text="{Binding SelectedFilePath}"
+                 PlaceholderText="Choose a local audio or video file"
+                 IsReadOnly="True" />
+        <Button Grid.Column="1"
+                Content="Browse"
+                Click="BrowseButton_Click" />
+      </Grid>
+
+      <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="12">
+        <StackPanel>
+          <TextBlock Text="Model" />
+          <ComboBox ItemsSource="{Binding Models}"
+                    SelectedItem="{Binding ModelSize}"
+                    MinWidth="140" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="Language" />
+          <ComboBox ItemsSource="{Binding Languages}"
+                    SelectedItem="{Binding Language}"
+                    MinWidth="140" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Device" />
+          <ComboBox ItemsSource="{Binding Devices}"
+                    SelectedItem="{Binding Device}"
+                    MinWidth="140" />
+        </StackPanel>
+
+        <Button Grid.Column="3"
+                Content="Transcribe"
+                VerticalAlignment="Bottom"
+                IsEnabled="{Binding CanStart}"
+                Click="TranscribeButton_Click" />
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel>
+          <TextBlock Text="Hugging Face token" />
+          <TextBox Text="{Binding HuggingFaceToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   PasswordChar="*"
+                   PlaceholderText="Paste token to enable speaker separation"
+                   ToolTip.Tip="Create a Hugging Face read token at https://huggingface.co/settings/tokens, then accept access terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1. The token is saved locally in Whishper Desktop settings." />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1"
+                    VerticalAlignment="Bottom"
+                    Spacing="4">
+        <CheckBox Content="Separate speakers"
+                  IsChecked="{Binding SpeakerSeparationEnabled}"
+                  IsEnabled="{Binding IsSpeakerSeparationAvailable}"
+                  ToolTip.Tip="Speaker separation uses pyannote and requires a Hugging Face read token plus accepted terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1." />
+        <CheckBox Content="Add timestamp"
+                  IsChecked="{Binding AddTimestamps}" />
+        <TextBlock Text="Add a token to enable speaker separation."
+                   IsVisible="{Binding IsSpeakerSeparationUnavailable}"
+                   Foreground="#6B7280" />
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBlock Text="{Binding StatusMessage}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+        <Button Grid.Column="1"
+                Content="Copy"
+                IsVisible="{Binding IsError}"
+                Click="CopyErrorButton_Click" />
+      </Grid>
+
+      <ProgressBar Minimum="0"
+                   Maximum="100"
+                   Value="{Binding ProgressValue}"
+                   IsVisible="{Binding IsProgressVisible}" />
+
+      <StackPanel Orientation="Horizontal"
+                  Spacing="8"
+                  IsVisible="{Binding HasTranscript}">
+        <Button Content="Copy Transcript"
+                Click="CopyTranscriptButton_Click" />
+        <Button Content="Save Transcript"
+                Click="SaveTranscriptButton_Click" />
+        <Button Content="Rename Speakers"
+                IsVisible="{Binding HasRenamableSpeakers}"
+                Click="RenameSpeakersButton_Click" />
+      </StackPanel>
+    </StackPanel>
+
+    <Border Grid.Row="1"
+            BorderBrush="#D0D7DE"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="16">
+      <ScrollViewer>
+        <TextBlock Text="{Binding TranscriptText}"
+                   TextWrapping="Wrap"
+                   FontSize="15" />
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</Window>

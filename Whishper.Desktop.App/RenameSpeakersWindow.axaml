@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:Whishper.Desktop.App"
+        x:Class="Whishper.Desktop.App.RenameSpeakersWindow"
+        x:DataType="app:RenameSpeakersViewModel"
+        Title="Rename Speakers"
+        Width="420"
+        Height="360"
+        MinWidth="360"
+        MinHeight="260"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="16">
+    <TextBlock Text="Rename detected speakers"
+               FontSize="18"
+               FontWeight="SemiBold" />
+
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl ItemsSource="{Binding Speakers}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="app:SpeakerRenameItem">
+            <Grid ColumnDefinitions="120,*" ColumnSpacing="12" Margin="0,0,0,10">
+              <TextBlock Text="{Binding SpeakerId}"
+                         VerticalAlignment="Center" />
+              <TextBox Grid.Column="1"
+                       Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8">
+      <Button Content="Cancel"
+              Click="CancelButton_Click" />
+      <Button Content="Accept"
+              Click="AcceptButton_Click" />
+    </StackPanel>
+  </Grid>
+</Window>
