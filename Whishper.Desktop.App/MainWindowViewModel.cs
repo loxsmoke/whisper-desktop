@@ -255,16 +255,29 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            var candidate = Path.Combine(directory.FullName, ".venv", "Scripts", "python.exe");
-            if (File.Exists(candidate))
+            foreach (var candidate in GetWorkspacePythonCandidates(directory.FullName))
             {
-                return candidate;
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
             }
 
             directory = directory.Parent;
         }
 
         return null;
+    }
+
+    private static IEnumerable<string> GetWorkspacePythonCandidates(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            yield return Path.Combine(directory, ".venv", "Scripts", "python.exe");
+        }
+
+        yield return Path.Combine(directory, ".venv", "bin", "python");
+        yield return Path.Combine(directory, ".venv", "bin", "python3");
     }
 
     private static IReadOnlyList<string> GetAvailableDevices()

@@ -29,7 +29,14 @@
   <Target Name="PreparePythonWorker"
           BeforeTargets="Build"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipWhishperPythonBootstrap)' != 'true'">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\bootstrap-python-worker.ps1&quot;" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\bootstrap-python-worker.ps1&quot;" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+          Command="bash &quot;$(MSBuildProjectDirectory)/../tools/bootstrap-python-worker.sh&quot;" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('Linux'))"
+          Command="bash &quot;$(MSBuildProjectDirectory)/../tools/bootstrap-python-worker.sh&quot;" />
+    <Error Condition="!$([MSBuild]::IsOSPlatform('Windows')) and !$([MSBuild]::IsOSPlatform('OSX')) and !$([MSBuild]::IsOSPlatform('Linux'))"
+           Text="Whishper Desktop does not have a Python bootstrap script for this operating system. Set WHISHPER_DESKTOP_PYTHON and SkipWhishperPythonBootstrap=true to use a prepared Python environment." />
   </Target>
 
 </Project>
