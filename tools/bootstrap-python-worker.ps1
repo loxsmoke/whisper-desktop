@@ -8,15 +8,15 @@ $workerRoot = Join-Path $RepoRoot "workers\faster-whisper-cli"
 $requirementsPath = Join-Path $workerRoot "requirements.txt"
 $venvRoot = Join-Path $RepoRoot ".venv"
 $venvPython = Join-Path $venvRoot "Scripts\python.exe"
-$stampPath = Join-Path $venvRoot ".whishper-worker-requirements.sha256"
+$stampPath = Join-Path $venvRoot ".whisper-worker-requirements.sha256"
 $pytorchCudaIndexUrl = "https://download.pytorch.org/whl/cu128"
 
 if (-not (Test-Path -LiteralPath $requirementsPath)) {
     throw "Worker requirements file was not found at $requirementsPath."
 }
 
-if ($env:WHISHPER_DESKTOP_PYTHON) {
-    Write-Host "WHISHPER_DESKTOP_PYTHON is set; skipping workspace Python bootstrap."
+if ($env:WHISPER_DESKTOP_PYTHON) {
+    Write-Host "WHISPER_DESKTOP_PYTHON is set; skipping workspace Python bootstrap."
     return
 }
 
@@ -146,7 +146,7 @@ $existingHash = if (Test-Path -LiteralPath $stampPath) {
     ""
 }
 $cudaBinDirectory = Find-Cuda12BinDirectory
-$cudaTorchSatisfied = -not $cudaBinDirectory -or $env:SkipWhishperCudaTorchInstall -eq "true" -or (Test-PyTorchCuda)
+$cudaTorchSatisfied = -not $cudaBinDirectory -or $env:SkipWhisperCudaTorchInstall -eq "true" -or (Test-PyTorchCuda)
 
 if ((Test-VenvPython) -and $existingHash -eq $requirementsHash -and $cudaTorchSatisfied) {
     Write-Host "Python worker environment is up to date."
@@ -158,7 +158,7 @@ if (-not (Test-VenvPython)) {
     if ($null -eq $python) {
         throw @"
 Python 3.10 or newer was not found. Install Python from https://www.python.org/downloads/windows/
-or set WHISHPER_DESKTOP_PYTHON to an existing interpreter before running dotnet run.
+or set WHISPER_DESKTOP_PYTHON to an existing interpreter before running dotnet run.
 "@
     }
 
@@ -173,7 +173,7 @@ Write-Host "Installing Python worker dependencies from $requirementsPath..."
 Invoke-Python -Python $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Python -Python $venvPython -Arguments @("-m", "pip", "install", "-r", $requirementsPath)
 
-if ($cudaBinDirectory -and $env:SkipWhishperCudaTorchInstall -ne "true") {
+if ($cudaBinDirectory -and $env:SkipWhisperCudaTorchInstall -ne "true") {
     if (Test-PyTorchCuda) {
         Write-Host "PyTorch CUDA support is available for speaker separation."
     }

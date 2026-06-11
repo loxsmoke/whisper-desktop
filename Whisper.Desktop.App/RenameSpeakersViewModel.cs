@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public sealed class RenameSpeakersViewModel
 {

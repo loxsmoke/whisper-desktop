@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public sealed record AppSettings
 {
@@ -21,7 +21,7 @@ public static class AppSettingsStore
 
     public static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WhishperDesktop",
+        "WhisperDesktop",
         "settings.json");
 
     public static AppSettings Load()

@@ -1,4 +1,4 @@
-﻿# Whishper Desktop Implementation Spec
+﻿# Whisper Desktop Implementation Spec
 
 ## Table of Contents
 
@@ -22,7 +22,7 @@
 
 ## 1. Purpose
 
-Whishper Desktop is a local-first Avalonia desktop app for transcribing one
+Whisper Desktop is a local-first Avalonia desktop app for transcribing one
 audio or video file at a time with FasterWhisper. The app runs the UI in .NET
 and delegates transcription and optional speaker separation to a local Python
 CLI worker.
@@ -34,12 +34,12 @@ URL ingestion, MongoDB, WebSockets, or a local HTTP service.
 ## 2. Current Solution Layout
 
 ```text
-Whishper.Desktop.slnx
-Whishper.Desktop.App/
+Whisper.Desktop.slnx
+Whisper.Desktop.App/
   Avalonia UI, settings, transcript rendering, speaker renaming
-Whishper.Desktop.Core/
+Whisper.Desktop.Core/
   Shared models and ITranscriptionEngine
-Whishper.Desktop.Infrastructure/
+Whisper.Desktop.Infrastructure/
   Python CLI process runner and CUDA runtime discovery
 workers/
   faster-whisper-cli/
@@ -51,10 +51,10 @@ tools/
 
 ## 3. Runtime Flow
 
-1. The user launches the app with `dotnet run --project Whishper.Desktop.App`
+1. The user launches the app with `dotnet run --project Whisper.Desktop.App`
    or by running the built Avalonia executable.
 2. The app project build target runs `tools/bootstrap-python-worker.ps1` unless
-   `SkipWhishperPythonBootstrap=true`.
+   `SkipWhisperPythonBootstrap=true`.
 3. The bootstrap script creates or reuses the repo-local `.venv`.
 4. The bootstrap installs `workers/faster-whisper-cli/requirements.txt`.
 5. If CUDA 12 is detected and CUDA PyTorch is not available, the bootstrap
@@ -96,7 +96,7 @@ The main window is a single-screen workflow:
   - `cuda` only when CUDA 12 cuBLAS is discoverable
 - Hugging Face token input for speaker separation.
 - `Separate speakers` checkbox, enabled only when a token is available either
-  in settings or `WHISHPER_HF_TOKEN`.
+  in settings or `WHISPER_HF_TOKEN`.
 - `Add timestamp` checkbox for rendered speaker blocks.
 - Status text and progress bar.
 - Transcript output pane.
@@ -113,7 +113,7 @@ SRT, VTT, subtitle editor, or translation export in the current app.
 Settings are stored as JSON at:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\settings.json
+%LOCALAPPDATA%\WhisperDesktop\settings.json
 ```
 
 Current settings:
@@ -132,28 +132,28 @@ The app tolerates missing or invalid settings by falling back to defaults.
 Worker scratch data and model downloads are stored under:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\stage1
+%LOCALAPPDATA%\WhisperDesktop\stage1
 ```
 
 The C# process runner writes each transcription result to:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\stage1\transcript-{guid}.json
+%LOCALAPPDATA%\WhisperDesktop\stage1\transcript-{guid}.json
 ```
 
 Downloaded FasterWhisper models are stored under:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\stage1\models
+%LOCALAPPDATA%\WhisperDesktop\stage1\models
 ```
 
 The app does not currently persist a job history or managed media library.
 
 ## 7. Python Bootstrap
 
-`Whishper.Desktop.App.csproj` runs the `PreparePythonWorker` MSBuild target
+`Whisper.Desktop.App.csproj` runs the `PreparePythonWorker` MSBuild target
 before normal builds, except for design-time builds or when
-`SkipWhishperPythonBootstrap=true`.
+`SkipWhisperPythonBootstrap=true`.
 
 The bootstrap script:
 
@@ -162,7 +162,7 @@ The bootstrap script:
 - Verifies the venv Python executable can run.
 - Installs and upgrades `pip`.
 - Installs `workers/faster-whisper-cli/requirements.txt`.
-- Hashes `requirements.txt` into `.venv\.whishper-worker-requirements.sha256`
+- Hashes `requirements.txt` into `.venv\.whisper-worker-requirements.sha256`
   so later builds can skip repeated installs.
 - Detects CUDA 12 from `CUDA_PATH`, `CUDA_PATH_V12*`, and NVIDIA CUDA Toolkit
   registry keys.
@@ -172,10 +172,10 @@ The bootstrap script:
 
 Bootstrap overrides:
 
-- `WHISHPER_DESKTOP_PYTHON`: use a custom Python interpreter and skip workspace
+- `WHISPER_DESKTOP_PYTHON`: use a custom Python interpreter and skip workspace
   venv bootstrap.
-- `SkipWhishperPythonBootstrap=true`: skip the MSBuild bootstrap target.
-- `SkipWhishperCudaTorchInstall=true`: skip CUDA PyTorch installation.
+- `SkipWhisperPythonBootstrap=true`: skip the MSBuild bootstrap target.
+- `SkipWhisperCudaTorchInstall=true`: skip CUDA PyTorch installation.
 
 ## 8. CUDA Discovery and DLL Loading
 
@@ -193,7 +193,7 @@ Only directories containing `cublas64_12.dll` are accepted. Accepted CUDA `bin`
 directories are:
 
 - Prepended to the Python worker process `PATH`.
-- Passed to the worker through `WHISHPER_DLL_DIRECTORIES`.
+- Passed to the worker through `WHISPER_DLL_DIRECTORIES`.
 - Registered inside Python with `os.add_dll_directory(...)` before importing or
   loading FasterWhisper/CTranslate2 CUDA code.
 
@@ -202,7 +202,7 @@ or changing the global system PATH.
 
 ## 9. Transcription Engine Contract
 
-`Whishper.Desktop.Core` defines:
+`Whisper.Desktop.Core` defines:
 
 ```csharp
 public interface ITranscriptionEngine
@@ -233,10 +233,10 @@ Arguments passed to the worker:
 - `--diarize` when speaker separation is enabled
 
 When speaker separation is enabled, the Hugging Face token is provided through
-`WHISHPER_HF_TOKEN`.
+`WHISPER_HF_TOKEN`.
 
 Progress and logs are streamed from stdout/stderr to the view model. Messages
-that start with `WHISHPER_PROGRESS|` update the progress bar and status text.
+that start with `WHISPER_PROGRESS|` update the progress bar and status text.
 Other messages become status text and are included in the error detail log if
 the run fails.
 
@@ -268,7 +268,7 @@ The worker:
 
 - Validates the input file exists.
 - Creates the output directory.
-- Registers DLL directories from `WHISHPER_DLL_DIRECTORIES`.
+- Registers DLL directories from `WHISPER_DLL_DIRECTORIES`.
 - Imports FasterWhisper.
 - Downloads the selected model from `Systran/faster-whisper-{model-size}` into
   the configured models directory when missing.
@@ -395,13 +395,13 @@ selecting CPU or installing/restarting after CUDA 12 runtime changes.
 Build the app:
 
 ```powershell
-dotnet build Whishper.Desktop.App\Whishper.Desktop.App.csproj -v minimal
+dotnet build Whisper.Desktop.App\Whisper.Desktop.App.csproj -v minimal
 ```
 
 Run the app:
 
 ```powershell
-dotnet run --project Whishper.Desktop.App
+dotnet run --project Whisper.Desktop.App
 ```
 
 Verify Python worker dependencies:

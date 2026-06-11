@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="Whishper.Desktop.App/Whishper.Desktop.App.csproj" />
-  <Project Path="Whishper.Desktop.Core/Whishper.Desktop.Core.csproj" />
-  <Project Path="Whishper.Desktop.Infrastructure/Whishper.Desktop.Infrastructure.csproj" />
-</Solution>

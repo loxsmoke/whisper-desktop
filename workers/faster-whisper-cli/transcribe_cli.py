@@ -15,7 +15,7 @@ def configure_dll_directories() -> None:
     if not hasattr(os, "add_dll_directory"):
         return
 
-    directories = os.environ.get("WHISHPER_DLL_DIRECTORIES")
+    directories = os.environ.get("WHISPER_DLL_DIRECTORIES")
     if not directories:
         return
 
@@ -31,7 +31,7 @@ def configure_dll_directories() -> None:
 
 
 def progress(percent: int, message: str) -> None:
-    print(f"WHISHPER_PROGRESS|{percent}|{message}", file=sys.stderr, flush=True)
+    print(f"WHISPER_PROGRESS|{percent}|{message}", file=sys.stderr, flush=True)
 
 
 def fail(message: str, code: int) -> int:
@@ -127,7 +127,7 @@ def patch_pyannote_stats_pool() -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run FasterWhisper transcription for Whishper Desktop.")
+    parser = argparse.ArgumentParser(description="Run FasterWhisper transcription for Whisper Desktop.")
     parser.add_argument("--file", required=True, help="Input audio or video file path.")
     parser.add_argument("--model-size", default="small", help="FasterWhisper model size.")
     parser.add_argument("--language", default="auto", help="Language code or auto.")
@@ -225,9 +225,9 @@ def diarize_audio(input_path: Path, args: argparse.Namespace) -> list[dict]:
             "Speaker separation requires pyannote.audio. Install worker requirements before using diarization."
         ) from exc
 
-    token = args.hf_token or os.environ.get("WHISHPER_HF_TOKEN")
+    token = args.hf_token or os.environ.get("WHISPER_HF_TOKEN")
     if not token:
-        progress(100, "Speaker separation skipped because WHISHPER_HF_TOKEN is not set.")
+        progress(100, "Speaker separation skipped because WHISPER_HF_TOKEN is not set.")
         return []
 
     progress(0, "Checking Hugging Face access...")

@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public partial class App : Application
 {

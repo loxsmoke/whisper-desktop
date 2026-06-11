@@ -1,16 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="clr-namespace:Whishper.Desktop.App"
-        x:Class="Whishper.Desktop.App.MainWindow"
+        xmlns:app="clr-namespace:Whisper.Desktop.App"
+        x:Class="Whisper.Desktop.App.MainWindow"
         x:DataType="app:MainWindowViewModel"
-        Title="Whishper Desktop"
+        Title="Whisper Desktop"
         Width="900"
         Height="700"
         MinWidth="720"
         MinHeight="560">
   <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="18">
     <StackPanel Grid.Row="0" Spacing="12">
-      <TextBlock Text="Whishper Desktop"
+      <TextBlock Text="Whisper Desktop"
                  FontSize="28"
                  FontWeight="SemiBold" />
 
@@ -58,7 +58,7 @@
           <TextBox Text="{Binding HuggingFaceToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                    PasswordChar="*"
                    PlaceholderText="Paste token to enable speaker separation"
-                   ToolTip.Tip="Create a Hugging Face read token at https://huggingface.co/settings/tokens, then accept access terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1. The token is saved locally in Whishper Desktop settings." />
+                   ToolTip.Tip="Create a Hugging Face read token at https://huggingface.co/settings/tokens, then accept access terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1. The token is saved locally in Whisper Desktop settings." />
         </StackPanel>
 
         <StackPanel Grid.Column="1"

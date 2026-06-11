@@ -1,4 +1,4 @@
-namespace Whishper.Desktop.Infrastructure;
+namespace Whisper.Desktop.Infrastructure;
 
 public sealed record CliTranscriptionOptions(
     string PythonExecutable,

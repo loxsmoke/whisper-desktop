@@ -3,7 +3,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using System.Text;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public partial class MainWindow : Window
 {

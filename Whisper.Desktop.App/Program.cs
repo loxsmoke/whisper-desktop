@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 internal static class Program
 {

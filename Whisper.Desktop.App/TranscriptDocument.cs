@@ -1,7 +1,7 @@
 using System.Text;
-using Whishper.Desktop.Core;
+using Whisper.Desktop.Core;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public sealed class TranscriptDocument
 {

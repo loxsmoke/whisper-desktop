@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Whishper.Desktop.Core;
+namespace Whisper.Desktop.Core;
 
 public enum TranscriptionStatus
 {

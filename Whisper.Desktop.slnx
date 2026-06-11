@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Whisper.Desktop.App/Whisper.Desktop.App.csproj" />
+  <Project Path="Whisper.Desktop.Core/Whisper.Desktop.Core.csproj" />
+  <Project Path="Whisper.Desktop.Infrastructure/Whisper.Desktop.Infrastructure.csproj" />
+</Solution>

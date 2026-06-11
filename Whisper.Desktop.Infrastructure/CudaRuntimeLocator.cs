@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using System.Runtime.Versioning;
 
-namespace Whishper.Desktop.Infrastructure;
+namespace Whisper.Desktop.Infrastructure;
 
 public static class CudaRuntimeLocator
 {

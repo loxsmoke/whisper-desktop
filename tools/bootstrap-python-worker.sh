@@ -8,15 +8,15 @@ worker_root="$repo_root/workers/faster-whisper-cli"
 requirements_path="$worker_root/requirements.txt"
 venv_root="$repo_root/.venv"
 venv_python="$venv_root/bin/python"
-stamp_path="$venv_root/.whishper-worker-requirements.sha256"
+stamp_path="$venv_root/.whisper-worker-requirements.sha256"
 
 if [[ ! -f "$requirements_path" ]]; then
     echo "Worker requirements file was not found at $requirements_path." >&2
     exit 1
 fi
 
-if [[ -n "${WHISHPER_DESKTOP_PYTHON:-}" ]]; then
-    echo "WHISHPER_DESKTOP_PYTHON is set; skipping workspace Python bootstrap."
+if [[ -n "${WHISPER_DESKTOP_PYTHON:-}" ]]; then
+    echo "WHISPER_DESKTOP_PYTHON is set; skipping workspace Python bootstrap."
     exit 0
 fi
 
@@ -79,7 +79,7 @@ if ! test_venv_python; then
     if [[ -z "$python_info" ]]; then
         cat >&2 <<'EOF'
 Python 3.10 or newer was not found. Install Python from https://www.python.org/downloads/macos/
-or set WHISHPER_DESKTOP_PYTHON to an existing interpreter before running dotnet run.
+or set WHISPER_DESKTOP_PYTHON to an existing interpreter before running dotnet run.
 EOF
         exit 1
     fi

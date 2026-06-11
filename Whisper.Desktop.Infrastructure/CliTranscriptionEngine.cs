@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using Whishper.Desktop.Core;
+using Whisper.Desktop.Core;
 
-namespace Whishper.Desktop.Infrastructure;
+namespace Whisper.Desktop.Infrastructure;
 
 public sealed class CliTranscriptionEngine : ITranscriptionEngine
 {
@@ -61,7 +61,7 @@ public sealed class CliTranscriptionEngine : ITranscriptionEngine
         if (request.SeparateSpeakers && !string.IsNullOrWhiteSpace(request.HuggingFaceToken))
         {
             process.StartInfo.ArgumentList.Add("--diarize");
-            process.StartInfo.Environment["WHISHPER_HF_TOKEN"] = request.HuggingFaceToken;
+            process.StartInfo.Environment["WHISPER_HF_TOKEN"] = request.HuggingFaceToken;
         }
 
         var stdout = new StringBuilder();
@@ -157,7 +157,7 @@ public sealed class CliTranscriptionEngine : ITranscriptionEngine
             return;
         }
 
-        startInfo.Environment["WHISHPER_DLL_DIRECTORIES"] = string.Join(Path.PathSeparator, directories);
+        startInfo.Environment["WHISPER_DLL_DIRECTORIES"] = string.Join(Path.PathSeparator, directories);
     }
 
     private static void TryKillProcessTree(Process process)

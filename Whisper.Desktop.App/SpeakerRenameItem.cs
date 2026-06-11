@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public sealed class SpeakerRenameItem : INotifyPropertyChanged
 {

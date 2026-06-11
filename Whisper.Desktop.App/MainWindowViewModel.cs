@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
-using Whishper.Desktop.Core;
-using Whishper.Desktop.Infrastructure;
+using Whisper.Desktop.Core;
+using Whisper.Desktop.Infrastructure;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public sealed class MainWindowViewModel : INotifyPropertyChanged
 {
@@ -67,7 +67,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string EffectiveHuggingFaceToken =>
         !string.IsNullOrWhiteSpace(HuggingFaceToken)
             ? HuggingFaceToken
-            : Environment.GetEnvironmentVariable("WHISHPER_HF_TOKEN") ?? string.Empty;
+            : Environment.GetEnvironmentVariable("WHISPER_HF_TOKEN") ?? string.Empty;
 
     public string SelectedFilePath
     {
@@ -218,13 +218,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             "faster-whisper-cli",
             "transcribe_cli.py");
 
-        var pythonExecutable = Environment.GetEnvironmentVariable("WHISHPER_DESKTOP_PYTHON");
+        var pythonExecutable = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_PYTHON");
         if (string.IsNullOrWhiteSpace(pythonExecutable))
         {
             pythonExecutable = FindWorkspacePython() ?? "python";
         }
 
-        var scriptPath = Environment.GetEnvironmentVariable("WHISHPER_DESKTOP_CLI");
+        var scriptPath = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_CLI");
         if (string.IsNullOrWhiteSpace(scriptPath))
         {
             scriptPath = defaultScriptPath;
@@ -232,7 +232,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         var workingDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WhishperDesktop",
+            "WhisperDesktop",
             "stage1");
 
         var settings = AppSettingsStore.Load();
@@ -389,7 +389,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             return details.ToString().Trim();
         }
 
-        if (exception.Message.Contains("WHISHPER_PROGRESS|", StringComparison.Ordinal))
+        if (exception.Message.Contains("WHISPER_PROGRESS|", StringComparison.Ordinal))
         {
             return details.ToString().Trim();
         }
@@ -406,7 +406,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     private void ApplyProgressMessage(string message)
     {
-        const string prefix = "WHISHPER_PROGRESS|";
+        const string prefix = "WHISPER_PROGRESS|";
         if (!message.StartsWith(prefix, StringComparison.Ordinal))
         {
             StatusMessage = message;

@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Whishper.Desktop.App;
+namespace Whisper.Desktop.App;
 
 public partial class RenameSpeakersWindow : Window
 {

@@ -1,6 +1,6 @@
-# Whishper Desktop
+# Whisper Desktop
 
-Whishper Desktop is a local Avalonia desktop app for transcribing audio and
+Whisper Desktop is a local Avalonia desktop app for transcribing audio and
 video files with FasterWhisper. The UI is written in C#/.NET, and transcription
 runs through a local Python worker.
 
@@ -37,7 +37,7 @@ runs through a local Python worker.
 From the repo root:
 
 ```powershell
-dotnet run --project Whishper.Desktop.App
+dotnet run --project Whisper.Desktop.App
 ```
 
 On first run, the build target bootstraps the Python worker:
@@ -56,7 +56,7 @@ large. Later runs reuse the venv and downloaded models.
 Build:
 
 ```powershell
-dotnet build Whishper.Desktop.App\Whishper.Desktop.App.csproj -v minimal
+dotnet build Whisper.Desktop.App\Whisper.Desktop.App.csproj -v minimal
 ```
 
 Check Python packages:
@@ -108,7 +108,7 @@ Available model sizes in the UI:
 Model files are stored under:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\stage1\models
+%LOCALAPPDATA%\Whisper\stage1\models
 ```
 
 ## CUDA Notes
@@ -119,7 +119,7 @@ When CUDA is available, the app:
 
 - Shows `cuda` in the device selector.
 - Prepends the CUDA Toolkit `bin` directory to the Python worker process `PATH`.
-- Passes the same directory to Python through `WHISHPER_DLL_DIRECTORIES`.
+- Passes the same directory to Python through `WHISPER_DLL_DIRECTORIES`.
 - Calls `os.add_dll_directory(...)` in the worker before loading CUDA native
   libraries.
 
@@ -147,14 +147,14 @@ Setup:
 The token is saved locally in:
 
 ```text
-%LOCALAPPDATA%\WhishperDesktop\settings.json
+%LOCALAPPDATA%\WhisperDesktop\settings.json
 ```
 
 You can also provide the token with an environment variable:
 
 ```powershell
-$env:WHISHPER_HF_TOKEN = "hf_..."
-dotnet run --project Whishper.Desktop.App
+$env:WHISPER_HF_TOKEN = "hf_..."
+dotnet run --project Whisper.Desktop.App
 ```
 
 When GPU speaker separation is active, the worker log includes a message like:
@@ -168,19 +168,19 @@ Torch version and CUDA status.
 
 ## Environment Overrides
 
-- `WHISHPER_DESKTOP_PYTHON`: use a custom Python interpreter and skip the
+- `WHISPER_DESKTOP_PYTHON`: use a custom Python interpreter and skip the
   repo-local venv bootstrap.
-- `WHISHPER_DESKTOP_CLI`: use a custom worker script path.
-- `WHISHPER_HF_TOKEN`: provide the Hugging Face token without saving it in the
+- `WHISPER_DESKTOP_CLI`: use a custom worker script path.
+- `WHISPER_HF_TOKEN`: provide the Hugging Face token without saving it in the
   app settings file.
-- `SkipWhishperPythonBootstrap=true`: skip the MSBuild Python bootstrap target.
-- `SkipWhishperCudaTorchInstall=true`: skip automatic CUDA PyTorch installation.
+- `SkipWhisperPythonBootstrap=true`: skip the MSBuild Python bootstrap target.
+- `SkipWhisperCudaTorchInstall=true`: skip automatic CUDA PyTorch installation.
 
 Example:
 
 ```powershell
-$env:WHISHPER_DESKTOP_PYTHON = "C:\Python313\python.exe"
-dotnet run --project Whishper.Desktop.App
+$env:WHISPER_DESKTOP_PYTHON = "C:\Python313\python.exe"
+dotnet run --project Whisper.Desktop.App
 ```
 
 ## Current Limitations
