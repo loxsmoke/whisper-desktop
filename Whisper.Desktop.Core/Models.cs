@@ -14,9 +14,7 @@ public sealed record TranscriptionRequest(
     string FilePath,
     string ModelSize,
     string Language,
-    string Device,
-    bool SeparateSpeakers,
-    string? HuggingFaceToken);
+    string Device);
 
 public sealed record WhisperResult
 {
@@ -32,8 +30,6 @@ public sealed record WhisperResult
     [JsonPropertyName("segments")]
     public IReadOnlyList<Segment> Segments { get; init; } = [];
 
-    [JsonPropertyName("speaker_separation_error")]
-    public string? SpeakerSeparationError { get; init; }
 }
 
 public sealed record Segment

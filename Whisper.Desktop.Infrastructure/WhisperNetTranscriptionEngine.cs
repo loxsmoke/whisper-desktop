@@ -26,11 +26,6 @@ public sealed class WhisperNetTranscriptionEngine : ITranscriptionEngine
             throw new FileNotFoundException("Audio file was not found.", request.FilePath);
         }
 
-        if (request.SeparateSpeakers)
-        {
-            logProgress?.Report("Speaker separation is not available in the .NET transcription engine yet.");
-        }
-
         Directory.CreateDirectory(_options.WorkingDirectory);
         Directory.CreateDirectory(_options.ModelsDirectory);
 
@@ -91,10 +86,7 @@ public sealed class WhisperNetTranscriptionEngine : ITranscriptionEngine
                 Text = text,
                 Language = string.IsNullOrWhiteSpace(language) ? "unknown" : language,
                 Duration = duration,
-                Segments = segments,
-                SpeakerSeparationError = request.SeparateSpeakers
-                    ? "Speaker separation is not available in the .NET transcription engine yet."
-                    : null
+                Segments = segments
             };
         }
         finally

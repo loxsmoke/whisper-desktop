@@ -1,4 +1,4 @@
-﻿# Whisper Desktop Implementation Spec
+# Whisper Desktop Implementation Spec
 
 ## Table of Contents
 
@@ -8,74 +8,56 @@
 4. [UI Surface](#4-ui-surface)
 5. [Settings](#5-settings)
 6. [Worker Data](#6-worker-data)
-7. [Python Bootstrap](#7-python-bootstrap)
-8. [CUDA Discovery and DLL Loading](#8-cuda-discovery-and-dll-loading)
-9. [Transcription Engine Contract](#9-transcription-engine-contract)
-10. [Python Worker Contract](#10-python-worker-contract)
-11. [Speaker Separation](#11-speaker-separation)
-12. [Transcript Rendering](#12-transcript-rendering)
-13. [Error Handling](#13-error-handling)
-14. [Implemented Features](#14-implemented-features)
-15. [Not Implemented](#15-not-implemented)
-16. [Verification Commands](#16-verification-commands)
-17. [Near-Term Backlog](#17-near-term-backlog)
+7. [CUDA Discovery](#7-cuda-discovery)
+8. [Transcription Engine Contract](#8-transcription-engine-contract)
+9. [Transcript Rendering](#9-transcript-rendering)
+10. [Error Handling](#10-error-handling)
+11. [Implemented Features](#11-implemented-features)
+12. [Not Implemented](#12-not-implemented)
+13. [Verification Commands](#13-verification-commands)
+14. [Near-Term Backlog](#14-near-term-backlog)
 
 ## 1. Purpose
 
-Whisper Desktop is a local-first Avalonia desktop app for transcribing one
-audio or video file at a time with FasterWhisper. The app runs the UI in .NET
-and delegates transcription and optional speaker separation to a local Python
-CLI worker.
+Whisper Desktop is a local-first Avalonia desktop app for transcribing one audio
+file at a time. The app runs the UI and transcription backend in .NET and uses
+Whisper.net for local transcription.
 
 The current implementation is not a full migration of the original web stack.
-It does not include a transcription library, job queue, editor, translation,
-URL ingestion, MongoDB, WebSockets, or a local HTTP service.
+It does not include a job queue, editor, translation, URL ingestion, MongoDB,
+WebSockets, or a local HTTP service.
 
 ## 2. Current Solution Layout
 
 ```text
 Whisper.Desktop.slnx
 Whisper.Desktop.App/
-  Avalonia UI, settings, transcript rendering, speaker renaming
+  Avalonia UI, settings, transcript rendering, speaker renaming UI
 Whisper.Desktop.Core/
   Shared models and ITranscriptionEngine
 Whisper.Desktop.Infrastructure/
-  Python CLI process runner and CUDA runtime discovery
-workers/
-  faster-whisper-cli/
-    transcribe_cli.py
-    requirements.txt
-tools/
-  bootstrap-python-worker.ps1
+  Whisper.net transcription engine and CUDA runtime discovery
 ```
 
 ## 3. Runtime Flow
 
 1. The user launches the app with `dotnet run --project Whisper.Desktop.App`
    or by running the built Avalonia executable.
-2. The app project build target runs `tools/bootstrap-python-worker.ps1` unless
-   `SkipWhisperPythonBootstrap=true`.
-3. The bootstrap script creates or reuses the repo-local `.venv`.
-4. The bootstrap installs `workers/faster-whisper-cli/requirements.txt`.
-5. If CUDA 12 is detected and CUDA PyTorch is not available, the bootstrap
-   installs CUDA-enabled `torch` and `torchaudio` wheels from the PyTorch CUDA
-   12.8 wheel index.
-6. The Avalonia app starts with `MainWindowViewModel.CreateDefault()`.
-7. The user selects a local media file, model, language, device, timestamp
-   rendering option, and optionally speaker separation.
-8. The app invokes `workers/faster-whisper-cli/transcribe_cli.py` as a child
-   process.
-9. The worker downloads the requested FasterWhisper model if needed, transcribes
-   the file, optionally runs pyannote speaker diarization, and writes a result
-   JSON file.
-10. The app reads the JSON result, renders transcript text, and exposes copy,
-    save, and speaker rename actions.
+2. The Avalonia app starts with `MainWindowViewModel.CreateDefault()`.
+3. The view model creates `WhisperNetTranscriptionEngine`.
+4. The user selects a local audio file, model, language, device, and timestamp
+   rendering option.
+5. The engine downloads the requested ggml model if needed.
+6. The engine converts the input audio to 16 kHz mono WAV.
+7. Whisper.net transcribes the prepared WAV and returns segment/token timing
+   data.
+8. The app renders transcript text and exposes copy and save actions.
 
 ## 4. UI Surface
 
 The main window is a single-screen workflow:
 
-- File picker for local audio/video files.
+- File picker for local audio files.
 - Model selector:
   - `tiny`
   - `tiny.en`
@@ -94,10 +76,8 @@ The main window is a single-screen workflow:
 - Device selector:
   - `cpu`
   - `cuda` only when CUDA 12 cuBLAS is discoverable
-- Hugging Face token input for speaker separation.
-- `Separate speakers` checkbox, enabled only when a token is available either
-  in settings or `WHISPER_HF_TOKEN`.
-- `Add timestamp` checkbox for rendered speaker blocks.
+- `Add timestamp` checkbox for rendered speaker blocks if speaker labels exist
+  in a result.
 - Status text and progress bar.
 - Transcript output pane.
 - Error copy button when transcription fails.
@@ -118,66 +98,31 @@ Settings are stored as JSON at:
 
 Current settings:
 
-- `huggingFaceToken`
 - `modelSize`
 - `language`
 - `device`
-- `separateSpeakers`
 - `addTimestamps`
 
 The app tolerates missing or invalid settings by falling back to defaults.
 
 ## 6. Worker Data
 
-Worker scratch data and model downloads are stored under:
+Scratch data and model downloads are stored under:
 
 ```text
 %LOCALAPPDATA%\WhisperDesktop\stage1
 ```
 
-The C# process runner writes each transcription result to:
+Downloaded ggml models are stored under:
 
 ```text
-%LOCALAPPDATA%\WhisperDesktop\stage1\transcript-{guid}.json
+%LOCALAPPDATA%\WhisperDesktop\stage1\models\ggml
 ```
 
-Downloaded FasterWhisper models are stored under:
+Temporary WAV files are deleted after each run. The app does not currently
+persist a job history or managed media library.
 
-```text
-%LOCALAPPDATA%\WhisperDesktop\stage1\models
-```
-
-The app does not currently persist a job history or managed media library.
-
-## 7. Python Bootstrap
-
-`Whisper.Desktop.App.csproj` runs the `PreparePythonWorker` MSBuild target
-before normal builds, except for design-time builds or when
-`SkipWhisperPythonBootstrap=true`.
-
-The bootstrap script:
-
-- Locates Python 3.10 or newer through `py -3`, `python`, or `python3`.
-- Creates `.venv` in the repo root when needed.
-- Verifies the venv Python executable can run.
-- Installs and upgrades `pip`.
-- Installs `workers/faster-whisper-cli/requirements.txt`.
-- Hashes `requirements.txt` into `.venv\.whisper-worker-requirements.sha256`
-  so later builds can skip repeated installs.
-- Detects CUDA 12 from `CUDA_PATH`, `CUDA_PATH_V12*`, and NVIDIA CUDA Toolkit
-  registry keys.
-- Validates CUDA candidates by checking for `bin\cublas64_12.dll`.
-- Installs CUDA-enabled `torch` and `torchaudio` when CUDA 12 is present but
-  `torch.cuda.is_available()` is false.
-
-Bootstrap overrides:
-
-- `WHISPER_DESKTOP_PYTHON`: use a custom Python interpreter and skip workspace
-  venv bootstrap.
-- `SkipWhisperPythonBootstrap=true`: skip the MSBuild bootstrap target.
-- `SkipWhisperCudaTorchInstall=true`: skip CUDA PyTorch installation.
-
-## 8. CUDA Discovery and DLL Loading
+## 7. CUDA Discovery
 
 CUDA support is intentionally discovered without scanning the whole filesystem.
 
@@ -189,18 +134,10 @@ The app checks:
 - `HKLM\SOFTWARE\NVIDIA Corporation\GPU Computing Toolkit\CUDA\v12.*`.
 - `HKLM\SOFTWARE\WOW6432Node\NVIDIA Corporation\GPU Computing Toolkit\CUDA\v12.*`.
 
-Only directories containing `cublas64_12.dll` are accepted. Accepted CUDA `bin`
-directories are:
+Only directories containing `cublas64_12.dll` are accepted. If CUDA is detected,
+the UI allows the `cuda` device and `WhisperFactoryOptions.UseGpu` is enabled.
 
-- Prepended to the Python worker process `PATH`.
-- Passed to the worker through `WHISPER_DLL_DIRECTORIES`.
-- Registered inside Python with `os.add_dll_directory(...)` before importing or
-  loading FasterWhisper/CTranslate2 CUDA code.
-
-This allows the app to use an installed CUDA Toolkit without copying CUDA DLLs
-or changing the global system PATH.
-
-## 9. Transcription Engine Contract
+## 8. Transcription Engine Contract
 
 `Whisper.Desktop.Core` defines:
 
@@ -214,117 +151,21 @@ public interface ITranscriptionEngine
 }
 ```
 
-`CliTranscriptionEngine` implements this contract by launching the Python worker
-with `ProcessStartInfo`:
+`WhisperNetTranscriptionEngine` implements this contract by:
 
-- `UseShellExecute = false`
-- redirected stdout
-- redirected stderr
-- hidden child window
+- Downloading ggml models through `WhisperGgmlDownloader`.
+- Preparing input files with NAudio.
+- Creating a Whisper.net processor with probabilities, token timestamps, and
+  progress callbacks.
+- Returning `WhisperResult` with text, language, duration, segments, and words.
 
-Arguments passed to the worker:
-
-- `--file`
-- `--model-size`
-- `--language`
-- `--device`
-- `--output`
-- `--models-dir`
-- `--diarize` when speaker separation is enabled
-
-When speaker separation is enabled, the Hugging Face token is provided through
-`WHISPER_HF_TOKEN`.
-
-Progress and logs are streamed from stdout/stderr to the view model. Messages
-that start with `WHISPER_PROGRESS|` update the progress bar and status text.
-Other messages become status text and are included in the error detail log if
-the run fails.
-
-Cancellation is supported at the engine level by killing the process tree, but
-the current UI does not expose a cancel button.
-
-## 10. Python Worker Contract
-
-The worker is `workers/faster-whisper-cli/transcribe_cli.py`.
-
-Required arguments:
-
-- `--file`
-- `--output`
-
-Optional arguments:
-
-- `--model-size`, default `small`
-- `--language`, default `auto`
-- `--device`, `cpu` or `cuda`, default `cpu`
-- `--models-dir`
-- `--diarize`
-- `--hf-token`
-- `--min-speakers`
-- `--max-speakers`
-- `--num-speakers`
-
-The worker:
-
-- Validates the input file exists.
-- Creates the output directory.
-- Registers DLL directories from `WHISPER_DLL_DIRECTORIES`.
-- Imports FasterWhisper.
-- Downloads the selected model from `Systran/faster-whisper-{model-size}` into
-  the configured models directory when missing.
-- Loads `WhisperModel(..., compute_type="int8")`.
-- Transcribes with `beam_size=5`, `word_timestamps=True`.
-- Produces segment and word timing data.
-- Optionally runs pyannote speaker diarization.
-- Writes JSON using a temporary file followed by atomic replace.
-
-Stable exit codes:
-
-- `0`: success
-- `2`: input file missing
-- `3`: FasterWhisper import failed
-- `4`: model load failed
-- `5`: transcription failed
-
-## 11. Speaker Separation
-
-Speaker separation is optional and uses `pyannote.audio`.
-
-Requirements:
-
-- A Hugging Face read token.
-- Accepted model access terms for:
-  - `pyannote/speaker-diarization-3.1`
-  - `pyannote/segmentation-3.0`
-  - `pyannote/speaker-diarization-community-1`
-
-Before loading the diarization pipeline, the worker verifies access to all
-required repos with `huggingface_hub.HfApi().model_info(...)`.
-
-The worker decodes audio with `faster_whisper.decode_audio`, converts it to a
-PyTorch tensor, and passes in-memory waveform data to pyannote. This avoids
-depending on pyannote/torchcodec file decoding for the current path.
-
-If `--device cuda` is selected and `torch.cuda.is_available()` is true, the
-pyannote pipeline is moved to CUDA and the worker logs:
-
-```text
-Using CUDA for speaker separation on {gpu name}...
-```
-
-If CUDA is selected but PyTorch cannot see CUDA, the worker falls back to CPU
-and logs the installed Torch version and Torch CUDA version.
-
-If speaker separation fails, transcription still succeeds. The worker returns
-the transcript without speaker labels and sets `speaker_separation_error`.
-
-## 12. Transcript Rendering
+## 9. Transcript Rendering
 
 The UI renders successful results through `TranscriptDocument`.
 
 Without speaker labels:
 
-- The transcript is rendered as the worker's combined `text`.
+- The transcript is rendered as the combined `text`.
 
 With speaker labels:
 
@@ -337,41 +178,32 @@ With speaker labels:
 Renames affect rendered text in the current result only. They are not persisted
 across app launches.
 
-## 13. Error Handling
+## 10. Error Handling
 
 The view model catches transcription exceptions and renders:
 
 - A fixed `Transcription failed.` heading.
 - The exception message.
-- Worker log lines captured during the run, unless the exception already embeds
-  raw progress messages.
+- Log lines captured during the run, unless the exception already embeds raw
+  progress messages.
 
-CUDA cuBLAS load failures are rewritten into a user-facing message that suggests
-selecting CPU or installing/restarting after CUDA 12 runtime changes.
-
-## 14. Implemented Features
+## 11. Implemented Features
 
 - Avalonia desktop UI.
-- Local media file picker.
+- Local audio file picker.
 - Single active transcription at a time.
-- FasterWhisper Python worker invocation.
-- Repo-local Python venv bootstrap during `dotnet run`/build.
+- Whisper.net transcription.
 - Model download and reuse.
 - CPU transcription.
 - CUDA transcription when CUDA 12 cuBLAS is discoverable.
-- CUDA DLL directory registration without copying CUDA DLLs.
-- CUDA-enabled PyTorch bootstrap for speaker separation.
-- Optional pyannote speaker separation.
-- Hugging Face token persistence.
-- Settings persistence for model, language, device, token, speaker separation,
-  and timestamp rendering.
+- Settings persistence for model, language, device, and timestamp rendering.
 - Progress reporting.
 - Error detail copy.
 - Transcript copy.
 - UTF-8 text transcript save.
-- Speaker rename for the current transcript.
+- Speaker rename for results that contain speaker labels.
 
-## 15. Not Implemented
+## 12. Not Implemented
 
 - Job queue.
 - Job history.
@@ -381,8 +213,10 @@ selecting CPU or installing/restarting after CUDA 12 runtime changes.
 - Subtitle segment editor.
 - Autosave/manual transcript edits.
 - Undo/redo.
+- Speaker separation.
 - Translation.
 - LibreTranslate integration.
+- Video ingestion.
 - URL ingestion.
 - `yt-dlp`.
 - Retry UI.
@@ -390,7 +224,7 @@ selecting CPU or installing/restarting after CUDA 12 runtime changes.
 - Packaging/installers.
 - Automated tests.
 
-## 16. Verification Commands
+## 13. Verification Commands
 
 Build the app:
 
@@ -404,25 +238,12 @@ Run the app:
 dotnet run --project Whisper.Desktop.App
 ```
 
-Verify Python worker dependencies:
+## 14. Near-Term Backlog
 
-```powershell
-.\.venv\Scripts\python.exe -m pip check
-```
-
-Verify PyTorch CUDA support for speaker separation:
-
-```powershell
-.\.venv\Scripts\python.exe -c "import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.version.cuda); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none')"
-```
-
-## 17. Near-Term Backlog
-
-1. Add a cancel button wired to the existing cancellation support.
+1. Add a cancel button wired to engine cancellation support.
 2. Persist completed transcript JSON and speaker rename mappings.
 3. Add JSON export of the raw `WhisperResult`.
 4. Add SRT/VTT export from segment timings.
 5. Add a lightweight transcript history list.
-6. Add focused tests for transcript rendering and CLI result deserialization.
-7. Package Python/runtime expectations for Windows distribution.
-
+6. Add focused tests for transcript rendering and Whisper.net result mapping.
+7. Package Windows distribution artifacts.

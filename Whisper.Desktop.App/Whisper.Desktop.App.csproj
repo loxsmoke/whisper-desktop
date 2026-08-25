@@ -19,24 +19,4 @@
     <ProjectReference Include="..\Whisper.Desktop.Infrastructure\Whisper.Desktop.Infrastructure.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Content Include="..\workers\faster-whisper-cli\**\*">
-      <Link>workers\faster-whisper-cli\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <Target Name="PreparePythonWorker"
-          BeforeTargets="Build"
-          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipWhisperPythonBootstrap)' != 'true' and '$(WhisperDesktopEngine)' != 'dotnet' and '$(WhisperDesktopEngine)' != 'whisper.net'">
-    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))"
-          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\bootstrap-python-worker.ps1&quot;" />
-    <Exec Condition="$([MSBuild]::IsOSPlatform('OSX'))"
-          Command="bash &quot;$(MSBuildProjectDirectory)/../tools/bootstrap-python-worker.sh&quot;" />
-    <Exec Condition="$([MSBuild]::IsOSPlatform('Linux'))"
-          Command="bash &quot;$(MSBuildProjectDirectory)/../tools/bootstrap-python-worker.sh&quot;" />
-    <Error Condition="!$([MSBuild]::IsOSPlatform('Windows')) and !$([MSBuild]::IsOSPlatform('OSX')) and !$([MSBuild]::IsOSPlatform('Linux'))"
-           Text="Whisper Desktop does not have a Python bootstrap script for this operating system. Set WHISPER_DESKTOP_PYTHON and SkipWhisperPythonBootstrap=true to use a prepared Python environment." />
-  </Target>
-
 </Project>

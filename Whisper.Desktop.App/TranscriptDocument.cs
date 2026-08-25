@@ -60,13 +60,9 @@ public sealed class TranscriptDocument
 
     public string RenderText(bool addTimestamps)
     {
-        var speakerSeparationNote = string.IsNullOrWhiteSpace(Result.SpeakerSeparationError)
-            ? string.Empty
-            : $"Speaker separation note: {Result.SpeakerSeparationError}{Environment.NewLine}{Environment.NewLine}";
-
         if (DetectedSpeakers.Count == 0)
         {
-            return speakerSeparationNote + Result.Text;
+            return Result.Text;
         }
 
         var lines = new List<string>();
@@ -110,7 +106,7 @@ public sealed class TranscriptDocument
         }
 
         FlushCurrentSpeaker();
-        return speakerSeparationNote + string.Join(Environment.NewLine, lines).Trim();
+        return string.Join(Environment.NewLine, lines).Trim();
     }
 
     private string ResolveSpeakerName(string speaker)

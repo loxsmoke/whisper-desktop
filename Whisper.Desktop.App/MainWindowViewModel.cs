@@ -14,29 +14,22 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string _modelSize = "small";
     private string _language = "auto";
     private string _device = "cpu";
-    private string _huggingFaceToken = string.Empty;
     private TranscriptionStatus _status = TranscriptionStatus.Idle;
     private string _statusMessage = "Choose a local file to begin.";
     private string _transcriptText = "Transcript will appear here.";
-    private bool _speakerSeparationEnabled;
     private bool _addTimestamps;
-    private bool _speakerSeparationSupported = true;
     private double _progressValue;
     private TranscriptDocument? _transcriptDocument;
 
     public MainWindowViewModel(
         ITranscriptionEngine transcriptionEngine,
-        AppSettings settings,
-        bool speakerSeparationSupported = true)
+        AppSettings settings)
     {
         _transcriptionEngine = transcriptionEngine;
         _settings = settings;
-        _speakerSeparationSupported = speakerSeparationSupported;
         _modelSize = Models.Contains(settings.ModelSize) ? settings.ModelSize : "small";
         _language = Languages.Contains(settings.Language) ? settings.Language : "auto";
         _device = Devices.Contains(settings.Device) ? settings.Device : "cpu";
-        _huggingFaceToken = settings.HuggingFaceToken;
-        _speakerSeparationEnabled = settings.SeparateSpeakers && IsSpeakerSeparationAvailable;
         _addTimestamps = settings.AddTimestamps;
     }
 
@@ -63,21 +56,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     ];
 
     public IReadOnlyList<string> Devices { get; } = GetAvailableDevices();
-
-    public bool IsSpeakerSeparationAvailable =>
-        _speakerSeparationSupported && !string.IsNullOrWhiteSpace(EffectiveHuggingFaceToken);
-
-    public bool IsSpeakerSeparationUnavailable => !IsSpeakerSeparationAvailable;
-
-    public string SpeakerSeparationUnavailableMessage =>
-        _speakerSeparationSupported
-            ? "Add a token to enable speaker separation."
-            : "Speaker separation requires the Python engine.";
-
-    private string EffectiveHuggingFaceToken =>
-        !string.IsNullOrWhiteSpace(HuggingFaceToken)
-            ? HuggingFaceToken
-            : Environment.GetEnvironmentVariable("WHISPER_HF_TOKEN") ?? string.Empty;
 
     public string SelectedFilePath
     {
@@ -123,40 +101,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (SetField(ref _device, value))
             {
                 SaveSettings(_settings with { Device = value });
-            }
-        }
-    }
-
-    public string HuggingFaceToken
-    {
-        get => _huggingFaceToken;
-        set
-        {
-            if (!SetField(ref _huggingFaceToken, value))
-            {
-                return;
-            }
-
-            SaveSettings(_settings with { HuggingFaceToken = value });
-            OnPropertyChanged(nameof(IsSpeakerSeparationAvailable));
-            OnPropertyChanged(nameof(IsSpeakerSeparationUnavailable));
-            OnPropertyChanged(nameof(SpeakerSeparationUnavailableMessage));
-            if (!IsSpeakerSeparationAvailable)
-            {
-                SpeakerSeparationEnabled = false;
-            }
-        }
-    }
-
-    public bool SpeakerSeparationEnabled
-    {
-        get => _speakerSeparationEnabled;
-        set
-        {
-            var enabled = value && IsSpeakerSeparationAvailable;
-            if (SetField(ref _speakerSeparationEnabled, enabled))
-            {
-                SaveSettings(_settings with { SeparateSpeakers = enabled });
             }
         }
     }
@@ -229,82 +173,10 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             "stage1");
 
         var settings = AppSettingsStore.Load();
-        if (UseWhisperNetTranscriptionEngine())
-        {
-            return new MainWindowViewModel(
-                new WhisperNetTranscriptionEngine(
-                    new WhisperNetTranscriptionOptions(workingDirectory)),
-                settings,
-                speakerSeparationSupported: false);
-        }
-
-        var defaultScriptPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "workers",
-            "faster-whisper-cli",
-            "transcribe_cli.py");
-
-        var pythonExecutable = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_PYTHON");
-        if (string.IsNullOrWhiteSpace(pythonExecutable))
-        {
-            pythonExecutable = FindWorkspacePython() ?? "python";
-        }
-
-        var scriptPath = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_CLI");
-        if (string.IsNullOrWhiteSpace(scriptPath))
-        {
-            scriptPath = defaultScriptPath;
-        }
-
-        var cudaBinDirectories = CudaRuntimeLocator.FindCuda12BinDirectories();
-
         return new MainWindowViewModel(
-            new CliTranscriptionEngine(
-                new CliTranscriptionOptions(
-                    pythonExecutable,
-                    scriptPath,
-                    workingDirectory)
-                {
-                    AdditionalPathDirectories = cudaBinDirectories
-                }),
+            new WhisperNetTranscriptionEngine(
+                new WhisperNetTranscriptionOptions(workingDirectory)),
             settings);
-    }
-
-    private static bool UseWhisperNetTranscriptionEngine()
-    {
-        var engine = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_ENGINE");
-        return string.Equals(engine, "dotnet", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(engine, "whisper.net", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string? FindWorkspacePython()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            foreach (var candidate in GetWorkspacePythonCandidates(directory.FullName))
-            {
-                if (File.Exists(candidate))
-                {
-                    return candidate;
-                }
-            }
-
-            directory = directory.Parent;
-        }
-
-        return null;
-    }
-
-    private static IEnumerable<string> GetWorkspacePythonCandidates(string directory)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            yield return Path.Combine(directory, ".venv", "Scripts", "python.exe");
-        }
-
-        yield return Path.Combine(directory, ".venv", "bin", "python");
-        yield return Path.Combine(directory, ".venv", "bin", "python3");
     }
 
     private static IReadOnlyList<string> GetAvailableDevices()
@@ -350,9 +222,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                     SelectedFilePath,
                     ModelSize,
                     Language,
-                    Device,
-                    SpeakerSeparationEnabled,
-                    EffectiveHuggingFaceToken),
+                    Device),
                 progress);
 
             _transcriptDocument = TranscriptDocument.FromResult(result);
@@ -361,10 +231,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                 ? "(No transcript text returned.)"
                 : transcriptText;
             ProgressValue = 100;
-            var status = string.IsNullOrWhiteSpace(result.SpeakerSeparationError)
-                ? $"Done. Language: {result.Language}, duration: {result.Duration:0.0}s."
-                : $"Done without speaker labels. Language: {result.Language}, duration: {result.Duration:0.0}s.";
-            SetStatus(TranscriptionStatus.Done, status);
+            SetStatus(TranscriptionStatus.Done, $"Done. Language: {result.Language}, duration: {result.Duration:0.0}s.");
         }
         catch (Exception ex)
         {

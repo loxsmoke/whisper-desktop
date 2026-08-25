@@ -4,11 +4,9 @@ namespace Whisper.Desktop.App;
 
 public sealed record AppSettings
 {
-    public string HuggingFaceToken { get; init; } = string.Empty;
     public string ModelSize { get; init; } = "small";
     public string Language { get; init; } = "auto";
     public string Device { get; init; } = "cpu";
-    public bool SeparateSpeakers { get; init; }
     public bool AddTimestamps { get; init; }
 }
 

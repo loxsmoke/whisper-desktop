@@ -52,29 +52,8 @@
                 Click="TranscribeButton_Click" />
       </Grid>
 
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <StackPanel>
-          <TextBlock Text="Hugging Face token" />
-          <TextBox Text="{Binding HuggingFaceToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                   PasswordChar="*"
-                   PlaceholderText="Paste token to enable speaker separation"
-                   ToolTip.Tip="Create a Hugging Face read token at https://huggingface.co/settings/tokens, then accept access terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1. The token is saved locally in Whisper Desktop settings." />
-        </StackPanel>
-
-        <StackPanel Grid.Column="1"
-                    VerticalAlignment="Bottom"
-                    Spacing="4">
-        <CheckBox Content="Separate speakers"
-                  IsChecked="{Binding SpeakerSeparationEnabled}"
-                  IsEnabled="{Binding IsSpeakerSeparationAvailable}"
-                  ToolTip.Tip="Speaker separation is available only when using the Python engine with pyannote." />
-        <CheckBox Content="Add timestamp"
-                  IsChecked="{Binding AddTimestamps}" />
-        <TextBlock Text="{Binding SpeakerSeparationUnavailableMessage}"
-                   IsVisible="{Binding IsSpeakerSeparationUnavailable}"
-                   Foreground="#6B7280" />
-        </StackPanel>
-      </Grid>
+      <CheckBox Content="Add timestamp"
+                IsChecked="{Binding AddTimestamps}" />
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBlock Text="{Binding StatusMessage}"
