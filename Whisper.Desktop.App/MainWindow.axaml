@@ -16,7 +16,7 @@
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBox Text="{Binding SelectedFilePath}"
-                 PlaceholderText="Choose a local audio or video file"
+                 PlaceholderText="Choose a local audio file"
                  IsReadOnly="True" />
         <Button Grid.Column="1"
                 Content="Browse"
@@ -67,10 +67,10 @@
         <CheckBox Content="Separate speakers"
                   IsChecked="{Binding SpeakerSeparationEnabled}"
                   IsEnabled="{Binding IsSpeakerSeparationAvailable}"
-                  ToolTip.Tip="Speaker separation uses pyannote and requires a Hugging Face read token plus accepted terms for pyannote/speaker-diarization-3.1, pyannote/segmentation-3.0, and pyannote/speaker-diarization-community-1." />
+                  ToolTip.Tip="Speaker separation is available only when using the Python engine with pyannote." />
         <CheckBox Content="Add timestamp"
                   IsChecked="{Binding AddTimestamps}" />
-        <TextBlock Text="Add a token to enable speaker separation."
+        <TextBlock Text="{Binding SpeakerSeparationUnavailableMessage}"
                    IsVisible="{Binding IsSpeakerSeparationUnavailable}"
                    Foreground="#6B7280" />
         </StackPanel>

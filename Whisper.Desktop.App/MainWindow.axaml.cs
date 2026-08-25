@@ -18,15 +18,15 @@ public partial class MainWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose audio or video file",
+            Title = "Choose audio file",
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Media files")
+                FilePickerFileTypes.All,
+                new FilePickerFileType("Audio files")
                 {
-                    Patterns = ["*.mp3", "*.wav", "*.m4a", "*.aac", "*.flac", "*.ogg", "*.mp4", "*.mkv", "*.webm", "*.mov"]
-                },
-                FilePickerFileTypes.All
+                    Patterns = ["*.mp3", "*.wav", "*.m4a", "*.m2a", "*.aac", "*.flac", "*.ogg"]
+                }
             ]
         });
 

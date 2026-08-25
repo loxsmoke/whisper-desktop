@@ -20,13 +20,18 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string _transcriptText = "Transcript will appear here.";
     private bool _speakerSeparationEnabled;
     private bool _addTimestamps;
+    private bool _speakerSeparationSupported = true;
     private double _progressValue;
     private TranscriptDocument? _transcriptDocument;
 
-    public MainWindowViewModel(ITranscriptionEngine transcriptionEngine, AppSettings settings)
+    public MainWindowViewModel(
+        ITranscriptionEngine transcriptionEngine,
+        AppSettings settings,
+        bool speakerSeparationSupported = true)
     {
         _transcriptionEngine = transcriptionEngine;
         _settings = settings;
+        _speakerSeparationSupported = speakerSeparationSupported;
         _modelSize = Models.Contains(settings.ModelSize) ? settings.ModelSize : "small";
         _language = Languages.Contains(settings.Language) ? settings.Language : "auto";
         _device = Devices.Contains(settings.Device) ? settings.Device : "cpu";
@@ -60,9 +65,14 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public IReadOnlyList<string> Devices { get; } = GetAvailableDevices();
 
     public bool IsSpeakerSeparationAvailable =>
-        !string.IsNullOrWhiteSpace(EffectiveHuggingFaceToken);
+        _speakerSeparationSupported && !string.IsNullOrWhiteSpace(EffectiveHuggingFaceToken);
 
     public bool IsSpeakerSeparationUnavailable => !IsSpeakerSeparationAvailable;
+
+    public string SpeakerSeparationUnavailableMessage =>
+        _speakerSeparationSupported
+            ? "Add a token to enable speaker separation."
+            : "Speaker separation requires the Python engine.";
 
     private string EffectiveHuggingFaceToken =>
         !string.IsNullOrWhiteSpace(HuggingFaceToken)
@@ -130,6 +140,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             SaveSettings(_settings with { HuggingFaceToken = value });
             OnPropertyChanged(nameof(IsSpeakerSeparationAvailable));
             OnPropertyChanged(nameof(IsSpeakerSeparationUnavailable));
+            OnPropertyChanged(nameof(SpeakerSeparationUnavailableMessage));
             if (!IsSpeakerSeparationAvailable)
             {
                 SpeakerSeparationEnabled = false;
@@ -212,6 +223,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     public static MainWindowViewModel CreateDefault()
     {
+        var workingDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WhisperDesktop",
+            "stage1");
+
+        var settings = AppSettingsStore.Load();
+        if (UseWhisperNetTranscriptionEngine())
+        {
+            return new MainWindowViewModel(
+                new WhisperNetTranscriptionEngine(
+                    new WhisperNetTranscriptionOptions(workingDirectory)),
+                settings,
+                speakerSeparationSupported: false);
+        }
+
         var defaultScriptPath = Path.Combine(
             AppContext.BaseDirectory,
             "workers",
@@ -230,12 +256,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             scriptPath = defaultScriptPath;
         }
 
-        var workingDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WhisperDesktop",
-            "stage1");
-
-        var settings = AppSettingsStore.Load();
         var cudaBinDirectories = CudaRuntimeLocator.FindCuda12BinDirectories();
 
         return new MainWindowViewModel(
@@ -248,6 +268,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                     AdditionalPathDirectories = cudaBinDirectories
                 }),
             settings);
+    }
+
+    private static bool UseWhisperNetTranscriptionEngine()
+    {
+        var engine = Environment.GetEnvironmentVariable("WHISPER_DESKTOP_ENGINE");
+        return string.Equals(engine, "dotnet", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engine, "whisper.net", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? FindWorkspacePython()

@@ -139,7 +139,26 @@ function Test-PyTorchCuda {
     return $LASTEXITCODE -eq 0
 }
 
-$requirementsHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $requirementsPath).Hash
+function Get-Sha256Hash {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $bytes = $sha256.ComputeHash($stream)
+            return -join ($bytes | ForEach-Object { $_.ToString("x2") })
+        }
+        finally {
+            $sha256.Dispose()
+        }
+    }
+    finally {
+        $stream.Dispose()
+    }
+}
+
+$requirementsHash = Get-Sha256Hash -Path $requirementsPath
 $existingHash = if (Test-Path -LiteralPath $stampPath) {
     (Get-Content -LiteralPath $stampPath -Raw).Trim()
 } else {
